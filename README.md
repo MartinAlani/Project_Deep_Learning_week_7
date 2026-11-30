@@ -52,13 +52,19 @@ docker build -t cifar10-app .
 docker run -p 7860:7860 cifar10-app
 ```
 
+## Report and presentation
+
+- [`report/report.pdf`](report/report.pdf): full project report (approach, architectures, preprocessing, training details, results, best model, insights, deployment)
+- [`report/presentation.pptx`](report/presentation.pptx): 9-slide presentation (4 minutes + live demo), with speaker notes; opens in PowerPoint and Google Slides
+- [`report/figures/`](report/figures/): all figures; `report/make_figures.py` regenerates the diagrams and the F1 comparison chart
+
 ## Project structure
 
 ```
 ├── notebooks/      # Jupyter notebooks, one per project phase
 ├── models/         # Trained models (not tracked by git)
 ├── app/            # Flask web app + exported SavedModel (cifar10_savedmodel.zip)
-├── report/         # PDF report and presentation
+├── report/         # PDF report, presentation and figures
 ├── test_images/    # 10 sample test images (one per class) to try the app
 ├── Dockerfile      # TensorFlow Serving + Flask container
 └── requirements.txt
