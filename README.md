@@ -20,6 +20,8 @@ on pre-trained models, and deploy the best model as a Flask web app.
 
 ## Web app (deployment)
 
+**Live demo:** https://cifar10-classifier-2ajj.onrender.com (free plan: after 15 minutes without visits it sleeps, and the first request takes about a minute to wake it up).
+
 The best model (EfficientNetB0 fine-tuned, 95.5% test accuracy) is deployed as a Flask web app:
 users upload one or more images and get the predicted class with the probability of each class.
 

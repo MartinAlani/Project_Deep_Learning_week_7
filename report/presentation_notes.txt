@@ -1,6 +1,6 @@
 ================================================================================
  PRESENTATION NOTES — Image Classification with CNNs (CIFAR-10)
- Status: covers Phases 0-4 (data, custom CNN, evaluation, transfer learning).
+ Status: covers Phases 0-5 (data, custom CNN, evaluation, transfer learning, deployment).
 ================================================================================
 
 --------------------------------------------------------------------------------
@@ -440,9 +440,57 @@ Best model: EfficientNetB0 fine-tuned on CIFAR-10
    model → this is the model deployed in the Flask app
 
 --------------------------------------------------------------------------------
-SLIDES 25+ — (to be added)
+SLIDE 25 — Deployment architecture
 --------------------------------------------------------------------------------
-- Phase 5: Flask app demo (+ TF Serving)
+Live demo: https://cifar10-classifier-2ajj.onrender.com
+
+  Browser --upload--> Flask app --REST--> TensorFlow Serving --> SavedModel
+          <--results--         <--10 probabilities per image--
+
+- Flask (app/app.py): upload page, one or several images (up to 20) in a
+  single batch request, per-class probability bars, low-confidence warning
+  (< 50 %), JSON API (/api/predict) and health check (/health).
+- Preprocessing in the app (app/model_client.py): EXIF rotation, RGB, center
+  crop to a square, downscale to 32x32 (the model upscales to 128x128 inside).
+- TensorFlow Serving 2.21 (bonus): dedicated model server, same version as the
+  TensorFlow used for training; Flask calls its REST API on port 8501.
+  Model versions live in numbered folders (cifar10/1/), so a new model can be
+  deployed without touching the web app.
+- One Docker container (official tensorflow/serving image + Python/Flask +
+  gunicorn), hosted on Render's free plan, built from the GitHub repository.
+
+--------------------------------------------------------------------------------
+SLIDE 26 — Preparing the model for production (notebook 05)
+--------------------------------------------------------------------------------
+- Rebuilt a clean inference model: float32 (no mixed precision), no data
+  augmentation layers, no optimizer state → 81 MB .keras → 35 MB SavedModel.
+- Checked it gives the same test accuracy: 95.48 % vs 95.51 % (3 images out
+  of 10,000 change because of float16 vs float32 rounding).
+- Exported with keras model.export() as a SavedModel for TF Serving.
+
+--------------------------------------------------------------------------------
+SLIDE 27 — Deployment lessons learned (real bugs we fixed)
+--------------------------------------------------------------------------------
+1. A model that works in Python may not work in the serving system.
+   - First export used tf.saved_model.save: fine in Python, but TF Serving
+     failed on every request with "Could not find variable ...".
+   - Cause: Keras 3 variables were saved twice; TF Serving loads models with a
+     TF1-style session and only restored one copy.
+   - Fix: keras model.export(), verified by loading the model exactly like TF
+     Serving does (tf.compat.v1 session) before deploying.
+2. Rebuild the inference model exactly like the training one: EfficientNet
+   adds an extra input-scaling layer when created with ImageNet weights; a
+   rebuild without it dropped accuracy to 80 %. An automatic accuracy check
+   caught it before deployment.
+3. Hosting constraints matter: Hugging Face Docker Spaces became paid, so the
+   app moved to Render's free plan (512 MB RAM, sleeps after 15 min idle).
+4. Make failures visible: clear error messages on the page and detailed logs
+   turned a generic "500 Internal Server Error" into a precise diagnosis.
+
+--------------------------------------------------------------------------------
+SLIDES 28+ — (to be added)
+--------------------------------------------------------------------------------
+- Live demo in class (open the app a few minutes before: free plan sleeps)
 - Insights & lessons learned, conclusion
 
 ================================================================================
@@ -568,3 +616,20 @@ A: Yes for this app: 1.9 ms per image is imperceptible and 81 MB (16 MB of
    weights) is easy to serve, while errors drop 3.3x. On a very constrained
    device, or at huge scale with a small budget, the custom CNN could be the
    better trade-off.
+
+Q: Why TensorFlow Serving instead of loading the model inside Flask?
+A: It separates the web app from the model: TF Serving is optimized for
+   inference, handles concurrent requests, supports model versioning (a new
+   version can be deployed without touching the app), and is a standard tool
+   in production.
+
+Q: What happens when a user uploads a large photo?
+A: The app fixes its orientation, crops it to a square around the center and
+   resizes it to 32x32, the format the model was trained on; the model then
+   upscales it to 128x128 internally, exactly as during training.
+
+Q: Does the model work well on real photos from the internet or a phone?
+A: [TO FILL after testing a few real photos in the app] Expect lower
+   accuracy than on CIFAR-10: real photos differ from the dataset (framing,
+   background, resolution), and objects outside the 10 classes are still
+   assigned to one of them.
