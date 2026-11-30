@@ -1,6 +1,8 @@
 ================================================================================
- PRESENTATION NOTES — Image Classification with CNNs (CIFAR-10)
- Status: covers Phases 0-5 (data, custom CNN, evaluation, transfer learning, deployment).
+ PREPARATION NOTES FOR THE ORAL ASSESSMENT — Image Classification with CNNs (CIFAR-10)
+ Extended speaker notes for every phase of the project, plus likely questions
+ and answers (at the end). The 9-slide presentation (presentation.pptx) is a
+ condensed version: its own speaker notes are inside the .pptx.
 ================================================================================
 
 --------------------------------------------------------------------------------
@@ -488,10 +490,14 @@ SLIDE 27 — Deployment lessons learned (real bugs we fixed)
    turned a generic "500 Internal Server Error" into a precise diagnosis.
 
 --------------------------------------------------------------------------------
-SLIDES 28+ — (to be added)
+LIVE DEMO (3 minutes)
 --------------------------------------------------------------------------------
-- Live demo in class (open the app a few minutes before: free plan sleeps)
-- Insights & lessons learned, conclusion
+- Open https://cifar10-classifier-2ajj.onrender.com a few minutes before
+  presenting: the free plan sleeps after 15 minutes without visits.
+- Click "Try the 10 sample images" and comment on the probabilities (e.g. the
+  dog at 80% with 20% cat: the classic confusion).
+- Upload one or two real photos, then an object outside the 10 classes to show
+  the low-confidence warning.
 
 ================================================================================
  LIKELY QUESTIONS & ANSWERS (so far)
@@ -629,7 +635,7 @@ A: The app fixes its orientation, crops it to a square around the center and
    upscales it to 128x128 internally, exactly as during training.
 
 Q: Does the model work well on real photos from the internet or a phone?
-A: [TO FILL after testing a few real photos in the app] Expect lower
-   accuracy than on CIFAR-10: real photos differ from the dataset (framing,
-   background, resolution), and objects outside the 10 classes are still
-   assigned to one of them.
+A: It was not measured systematically (open question in the report). Expect
+   lower accuracy than on CIFAR-10: real photos differ from the dataset
+   (framing, background, resolution), and objects outside the 10 classes are
+   always assigned to one of them; the app warns when confidence is below 50%.

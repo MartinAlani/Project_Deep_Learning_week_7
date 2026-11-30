@@ -8,6 +8,16 @@ on pre-trained models, and deploy the best model as a Flask web app.
 - **Framework:** TensorFlow / Keras
 - **Training environment:** Google Colab (GPU)
 
+## Results
+
+| Model (test set, 10,000 images) | Accuracy | Macro F1 | Parameters |
+|---|---|---|---|
+| Custom CNN (VGG-style, trained from scratch) | 85.1% | 0.851 | 0.55 M |
+| **EfficientNetB0, ImageNet weights, fine-tuned** | **95.5%** | **0.955** | 4.06 M |
+
+Transfer learning makes 3.3× fewer errors, with the biggest gains on the hardest classes
+(cat +19, bird +18, dog +14 F1 points). Full analysis in the [report](report/report.pdf).
+
 ## Notebooks
 
 | # | Notebook | Content | Open |
@@ -56,6 +66,7 @@ docker run -p 7860:7860 cifar10-app
 
 - [`report/report.pdf`](report/report.pdf): full project report (approach, architectures, preprocessing, training details, results, best model, insights, deployment)
 - [`report/presentation.pptx`](report/presentation.pptx): 9-slide presentation (4 minutes + live demo), with speaker notes; opens in PowerPoint and Google Slides
+- [`report/qa_preparation.txt`](report/qa_preparation.txt): extended notes and likely questions for the oral assessment
 - [`report/figures/`](report/figures/): all figures; `report/make_figures.py` regenerates the diagrams and the F1 comparison chart
 
 ## Project structure
