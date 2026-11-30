@@ -31,14 +31,22 @@ done
 
 # 3. Warm-up: the first prediction is much slower (TF Serving initializes the graph), so do it
 #    now with a black image instead of making the first visitor wait.
+#    The model signature as TF Serving sees it is printed first, to help debugging.
 python3 - <<'PY' || echo "Warm-up request failed (continuing)"
-import json, time, urllib.request
+import json, time, urllib.error, urllib.request
+base = "http://127.0.0.1:8501/v1/models/cifar10"
+meta = json.load(urllib.request.urlopen(base + "/metadata", timeout=60))
+sig = meta["metadata"]["signature_def"]["signature_def"].get("serving_default", {})
+print("Serving signature:", json.dumps(sig), flush=True)
 body = json.dumps({"signature_name": "serving_default",
                    "instances": [[[[0.0] * 3] * 32] * 32]}).encode()
-req = urllib.request.Request("http://127.0.0.1:8501/v1/models/cifar10:predict", body,
-                             {"Content-Type": "application/json"})
+req = urllib.request.Request(base + ":predict", body, {"Content-Type": "application/json"})
 start = time.time()
-urllib.request.urlopen(req, timeout=300).read()
+try:
+    urllib.request.urlopen(req, timeout=300).read()
+except urllib.error.HTTPError as e:
+    print(f"Warm-up error {e.code}: {e.read().decode()[:1000]}", flush=True)
+    raise
 print(f"Warm-up prediction done in {time.time() - start:.1f} s", flush=True)
 PY
 

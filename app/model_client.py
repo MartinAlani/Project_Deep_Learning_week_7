@@ -57,7 +57,9 @@ class TFServingBackend:
         """Send a batch of images (N, 32, 32, 3) and return probabilities (N, 10)."""
         payload = {"signature_name": "serving_default", "instances": batch.tolist()}
         response = requests.post(f"{self.model_url}:predict", json=payload, timeout=self.timeout)
-        response.raise_for_status()
+        if response.status_code != 200:
+            # TF Serving explains the problem in the body, e.g. {"error": "..."}
+            raise RuntimeError(f"TF Serving returned {response.status_code}: {response.text[:1000]}")
         predictions = response.json()["predictions"]
         # With a single named output TF Serving returns one list per image;
         # handle the dict form too in case the signature ever gets more outputs.
