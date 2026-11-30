@@ -33,7 +33,7 @@ Browser ──upload──▶ Flask (app/app.py) ──REST──▶ TensorFlow 
 - `app/app.py`: routes `/` (upload page), `/predict`, `/samples` (the 10 images in `test_images/`),
   `/api/predict` (JSON) and `/health`.
 - `Dockerfile` + `app/start.sh`: one container running TensorFlow Serving 2.21 and the Flask app (gunicorn).
-- `deploy/huggingface/`: files for the Hugging Face Space, which builds the container from this repository.
+- Hosted on Render (free plan), which builds the `Dockerfile` straight from this repository.
 
 Run locally without Docker (uses TensorFlow directly instead of TF Serving):
 
@@ -58,7 +58,6 @@ docker run -p 7860:7860 cifar10-app
 ├── app/            # Flask web app + exported SavedModel (cifar10_savedmodel.zip)
 ├── report/         # PDF report and presentation
 ├── test_images/    # 10 sample test images (one per class) to try the app
-├── deploy/         # Hugging Face Space files
 ├── Dockerfile      # TensorFlow Serving + Flask container
 └── requirements.txt
 ```
