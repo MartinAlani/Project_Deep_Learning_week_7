@@ -65,10 +65,11 @@ def classify(files):
     if images:
         try:
             probabilities = backend.predict(np.stack(images))
-        except Exception:  # model server down, timeout, unexpected response...
+        except Exception as exc:  # model server down, timeout, unexpected response...
             log.exception("Prediction failed for %d image(s) with backend %s", len(images), backend.name)
             errors.append("The model server did not answer. If the app was asleep it may still be "
                           "starting: please try again in a minute.")
+            errors.append(f"Technical details: {str(exc)[:600]}")
             return results, errors
         log.info("Classified %d image(s)", len(images))
         for (filename, data), probs in zip(kept, probabilities):

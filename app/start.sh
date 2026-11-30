@@ -3,15 +3,14 @@
 set -euo pipefail
 
 # 1. TensorFlow Serving in the background: REST API on port 8501, model "cifar10".
-# Free hosting plans give a fraction of one CPU: one thread each avoids wasted context switches,
-# and polling for new model versions is not needed (the model is baked into the image).
+# Polling for new model versions is not needed: the model is baked into the image.
+# (Do not limit TF Serving to a single inter-op thread: the model is made of nested functions,
+# and with one thread the executor aborts with "Local rendezvous is aborting".)
 tensorflow_model_server \
   --rest_api_port=8501 \
   --port=8500 \
   --model_name=cifar10 \
   --model_base_path=/models/cifar10 \
-  --tensorflow_intra_op_parallelism=1 \
-  --tensorflow_inter_op_parallelism=1 \
   --file_system_poll_wait_seconds=0 &
 TFS_PID=$!
 
