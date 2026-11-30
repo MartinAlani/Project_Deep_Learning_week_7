@@ -85,7 +85,7 @@ class LocalBackend:
 
     def predict(self, batch):
         outputs = self._serve(image=self._tf.constant(batch, dtype=self._tf.float32))
-        return outputs["predictions"].numpy()
+        return next(iter(outputs.values())).numpy()   # single output (named "output_0" by keras export)
 
 
 def find_local_model_dir(models_root):
