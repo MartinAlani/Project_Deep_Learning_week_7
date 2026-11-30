@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CIFAR-10 Image Classifier</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>
+    <h1>CIFAR-10 image classifier</h1>
+    <p class="subtitle">
+      EfficientNetB0 fine-tuned on CIFAR-10 · 95.5% test accuracy ·
+      served by <strong>{{ backend }}</strong>
+    </p>
+  </header>
+
+  <main>
+    <section class="card">
+      <form id="upload-form" action="{{ url_for('predict') }}" method="post" enctype="multipart/form-data">
+        <label id="drop-zone" for="images">
+          <span class="drop-title">Drop images here or click to choose</span>
+          <span class="drop-hint">One or more PNG, JPG, WEBP, BMP or GIF files (up to 20)</span>
+          <span id="file-count" class="drop-hint"></span>
+          <input id="images" type="file" name="images" accept="image/*" multiple required>
+        </label>
+        <div class="actions">
+          <button type="submit">Classify</button>
+          {% if has_samples %}
+          <a class="secondary" href="{{ url_for('samples') }}">Try the 10 sample images</a>
+          {% endif %}
+        </div>
+      </form>
+      <p class="classes">
+        The model recognizes 10 classes: {{ classes | join(", ") }}.
+        Other objects will still be assigned to one of them.
+      </p>
+    </section>
+
+    {% if errors %}
+    <section class="errors">
+      {% for e in errors %}<p>{{ e }}</p>{% endfor %}
+    </section>
+    {% endif %}
+
+    {% if results %}
+    <h2>{{ results | length }} image{{ "s" if results | length != 1 }} classified{% if from_samples %} (sample test images){% endif %}</h2>
+    <section class="results">
+      {% for r in results %}
+      <article class="card result">
+        <img src="data:image;base64,{{ r.image_data }}" alt="{{ r.filename }}">
+        <div class="result-body">
+          <p class="filename">{{ r.filename }}</p>
+          <p class="prediction">{{ r.prediction }} <span>{{ "%.1f" | format(r.confidence * 100) }}%</span></p>
+          {% if r.low_confidence %}
+          <p class="warning">Low confidence: the model is unsure about this image.</p>
+          {% endif %}
+          <ul class="bars">
+            {% for p in r.probabilities %}
+            <li class="{{ 'top' if loop.first }}">
+              <span class="label">{{ p.label }}</span>
+              <span class="bar"><span style="width: {{ '%.1f' | format(p.probability * 100) }}%"></span></span>
+              <span class="value">{{ "%.1f" | format(p.probability * 100) }}%</span>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+      </article>
+      {% endfor %}
+    </section>
+    {% endif %}
+  </main>
+
+  <footer>
+    Ironhack Deep Learning project · CIFAR-10 · TensorFlow / Keras ·
+    <a href="https://github.com/MartinAlani/project_deep_learning_week_7">source code</a>
+  </footer>
+
+  <script>
+    // Show how many files were selected and allow drag & drop onto the drop zone.
+    const input = document.getElementById("images");
+    const zone = document.getElementById("drop-zone");
+    const count = document.getElementById("file-count");
+    const showCount = () => {
+      const n = input.files.length;
+      count.textContent = n ? `${n} file${n > 1 ? "s" : ""} selected` : "";
+    };
+    input.addEventListener("change", showCount);
+    ["dragenter", "dragover"].forEach(ev => zone.addEventListener(ev, e => {
+      e.preventDefault(); zone.classList.add("dragging");
+    }));
+    ["dragleave", "drop"].forEach(ev => zone.addEventListener(ev, e => {
+      e.preventDefault(); zone.classList.remove("dragging");
+    }));
+    zone.addEventListener("drop", e => { input.files = e.dataTransfer.files; showCount(); });
+  </script>
+</body>
+</html>

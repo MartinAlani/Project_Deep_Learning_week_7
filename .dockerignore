@@ -1,0 +1,8 @@
+.git
+notebooks/
+report/
+models/
+app/models/
+**/__pycache__/
+**/.ipynb_checkpoints/
+deploy/

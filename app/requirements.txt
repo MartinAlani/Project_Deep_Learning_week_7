@@ -1,0 +1,7 @@
+# Web app dependencies (the Docker image talks to TensorFlow Serving, so it does not need TensorFlow).
+# To run the app locally without TF Serving, also install tensorflow.
+flask>=3.0
+gunicorn>=22.0
+numpy
+pillow>=10.0
+requests

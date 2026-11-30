@@ -18,14 +18,48 @@ on pre-trained models, and deploy the best model as a Flask web app.
 | 4 | [`04_transfer_learning.ipynb`](notebooks/04_transfer_learning.ipynb) | MobileNetV2 vs ResNet50V2 vs EfficientNetB0 (feature extraction), fine-tuning of the best, comparison with the custom CNN | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/MartinAlani/project_deep_learning_week_7/blob/main/notebooks/04_transfer_learning.ipynb) |
 | 5 | [`05_export_model.ipynb`](notebooks/05_export_model.ipynb) | Export the best model (float32, no augmentation, no optimizer) as a SavedModel for TensorFlow Serving + sample test images | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/MartinAlani/project_deep_learning_week_7/blob/main/notebooks/05_export_model.ipynb) |
 
+## Web app (deployment)
+
+The best model (EfficientNetB0 fine-tuned, 95.5% test accuracy) is deployed as a Flask web app:
+users upload one or more images and get the predicted class with the probability of each class.
+
+```
+Browser ──upload──▶ Flask (app/app.py) ──REST──▶ TensorFlow Serving ──▶ SavedModel (models/cifar10/1)
+        ◀─results──                    ◀─10 probabilities per image──
+```
+
+- `app/model_client.py`: image preprocessing (EXIF rotation, RGB, center crop, resize to 32×32) and
+  the TensorFlow Serving REST client. Without TF Serving it falls back to loading the SavedModel locally.
+- `app/app.py`: routes `/` (upload page), `/predict`, `/samples` (the 10 images in `test_images/`),
+  `/api/predict` (JSON) and `/health`.
+- `Dockerfile` + `app/start.sh`: one container running TensorFlow Serving 2.21 and the Flask app (gunicorn).
+- `deploy/huggingface/`: files for the Hugging Face Space, which builds the container from this repository.
+
+Run locally without Docker (uses TensorFlow directly instead of TF Serving):
+
+```bash
+pip install -r app/requirements.txt tensorflow
+unzip app/cifar10_savedmodel.zip -d app/models
+python app/app.py
+```
+
+Run locally with Docker (TensorFlow Serving + Flask), then open http://localhost:7860:
+
+```bash
+docker build -t cifar10-app .
+docker run -p 7860:7860 cifar10-app
+```
+
 ## Project structure
 
 ```
 ├── notebooks/      # Jupyter notebooks, one per project phase
 ├── models/         # Trained models (not tracked by git)
-├── app/            # Flask deployment app
+├── app/            # Flask web app + exported SavedModel (cifar10_savedmodel.zip)
 ├── report/         # PDF report and presentation
-├── test_images/    # Sample images to test the deployed app
+├── test_images/    # 10 sample test images (one per class) to try the app
+├── deploy/         # Hugging Face Space files
+├── Dockerfile      # TensorFlow Serving + Flask container
 └── requirements.txt
 ```
 

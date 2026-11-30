@@ -1,0 +1,147 @@
+:root {
+  --bg: #f6f7f9;
+  --card: #ffffff;
+  --text: #1d2433;
+  --muted: #5d6676;
+  --border: #dde1e7;
+  --accent: #2563eb;
+  --accent-soft: #dbe6fd;
+  --bar-bg: #eceff3;
+  --warning: #9a5b00;
+  --warning-bg: #fff4e0;
+  --error-bg: #fde8e8;
+  --error: #a32020;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12151b;
+    --card: #1b2029;
+    --text: #e6e9ef;
+    --muted: #9aa3b2;
+    --border: #2c333f;
+    --accent: #6b9bff;
+    --accent-soft: #24345a;
+    --bar-bg: #262c37;
+    --warning: #f2b35b;
+    --warning-bg: #3a2c14;
+    --error-bg: #3d1d1d;
+    --error: #ff9a9a;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+header, main, footer {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+header { padding-top: 32px; }
+h1 { margin: 0 0 4px; font-size: 1.8rem; }
+h2 { font-size: 1.2rem; margin: 28px 0 12px; }
+.subtitle { margin: 0 0 24px; color: var(--muted); }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+}
+
+#drop-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 36px 16px;
+  border: 2px dashed var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 0.15s, background 0.15s;
+}
+#drop-zone:hover, #drop-zone.dragging { border-color: var(--accent); background: var(--accent-soft); }
+#drop-zone input { margin-top: 12px; max-width: 100%; }
+.drop-title { font-weight: 600; font-size: 1.05rem; }
+.drop-hint { color: var(--muted); font-size: 0.9rem; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 16px; }
+
+button, .secondary {
+  font: inherit;
+  border-radius: 8px;
+  padding: 10px 20px;
+  cursor: pointer;
+  text-decoration: none;
+}
+button { background: var(--accent); color: #fff; border: none; font-weight: 600; }
+.secondary { border: 1px solid var(--border); color: var(--text); }
+.secondary:hover { border-color: var(--accent); }
+
+.classes { color: var(--muted); font-size: 0.9rem; margin: 16px 0 0; }
+
+.errors {
+  margin-top: 16px;
+  padding: 12px 16px;
+  background: var(--error-bg);
+  color: var(--error);
+  border-radius: 8px;
+}
+.errors p { margin: 4px 0; }
+
+.results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.result { display: flex; gap: 16px; padding: 16px; }
+.result img {
+  width: 112px;
+  height: 112px;
+  object-fit: cover;
+  border-radius: 8px;
+  flex-shrink: 0;
+  image-rendering: pixelated; /* keep 32x32 CIFAR images sharp when enlarged */
+  background: var(--bar-bg);
+}
+.result-body { flex: 1; min-width: 0; }
+.filename { margin: 0; color: var(--muted); font-size: 0.85rem; overflow-wrap: anywhere; }
+.prediction { margin: 2px 0 8px; font-size: 1.35rem; font-weight: 700; text-transform: capitalize; }
+.prediction span { font-weight: 500; color: var(--accent); font-size: 1rem; margin-left: 6px; }
+
+.warning {
+  margin: 0 0 8px;
+  padding: 4px 8px;
+  font-size: 0.85rem;
+  color: var(--warning);
+  background: var(--warning-bg);
+  border-radius: 6px;
+}
+
+.bars { list-style: none; margin: 0; padding: 0; font-size: 0.82rem; }
+.bars li { display: grid; grid-template-columns: 78px 1fr 46px; gap: 8px; align-items: center; margin: 3px 0; }
+.bars .label { color: var(--muted); }
+.bars .value { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.bars .bar { height: 8px; background: var(--bar-bg); border-radius: 4px; overflow: hidden; }
+.bars .bar span { display: block; height: 100%; background: var(--accent); opacity: 0.55; border-radius: 4px; }
+.bars li.top .label, .bars li.top .value { color: var(--text); font-weight: 600; }
+.bars li.top .bar span { opacity: 1; }
+
+footer { color: var(--muted); font-size: 0.85rem; padding: 32px 16px; }
+footer a { color: var(--accent); }
+
+@media (max-width: 480px) {
+  .result { flex-direction: column; }
+  .result img { width: 160px; height: 160px; align-self: center; }
+}
