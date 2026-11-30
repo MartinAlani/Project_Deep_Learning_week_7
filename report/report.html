@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Image Classification with CNNs on CIFAR-10 · Report</title>
+<style>
+  @page { size: A4; margin: 18mm 17mm 18mm 17mm; }
+  :root {
+    --text: #191919; --muted: #5f6368; --rule: #dadce0; --accent: #257de0;
+    --soft: #f4f7fb; --orange: #f47230;
+  }
+  * { box-sizing: border-box; }
+  html { background: #ffffff; }
+  body {
+    margin: 0; color: var(--text); background: #ffffff;
+    font-family: "DejaVu Sans", "Segoe UI", Arial, sans-serif; font-size: 10pt; line-height: 1.5;
+  }
+  h1 { font-size: 21pt; line-height: 1.2; margin: 0 0 6pt; }
+  h2 { font-size: 13.5pt; margin: 20pt 0 6pt; padding-bottom: 3pt; border-bottom: 1.5px solid var(--accent); break-after: avoid; }
+  h3 { font-size: 11pt; margin: 12pt 0 4pt; break-after: avoid; }
+  p { margin: 0 0 7pt; text-align: left; }
+  ul, ol { margin: 0 0 7pt; padding-left: 16pt; }
+  li { margin-bottom: 2pt; }
+  a { color: var(--accent); text-decoration: none; }
+  code { font-family: "DejaVu Sans Mono", Consolas, monospace; font-size: 8.8pt; background: #f1f3f4; padding: 0 2pt; border-radius: 2pt; }
+  .subtitle { color: var(--muted); font-size: 11pt; margin-bottom: 14pt; }
+  .meta { color: var(--muted); font-size: 9pt; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 6pt 0; margin-bottom: 14pt; }
+  .meta b { color: var(--text); }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8pt; margin: 4pt 0 12pt; }
+  .kpi { background: var(--soft); border-radius: 6pt; padding: 8pt 10pt; }
+  .kpi .v { font-size: 17pt; font-weight: bold; line-height: 1.1; }
+  .kpi .l { color: var(--muted); font-size: 8.5pt; }
+  .abstract { background: var(--soft); border-left: 3px solid var(--accent); padding: 8pt 11pt; margin-bottom: 8pt; }
+  table { border-collapse: collapse; width: 100%; margin: 4pt 0 9pt; font-size: 9pt; }
+  tr { break-inside: avoid; }
+  th, td { text-align: left; padding: 3.5pt 6pt; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { color: var(--muted); font-weight: bold; border-bottom: 1.5px solid #bdc1c6; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.best td { font-weight: bold; }
+  figure { margin: 6pt 0 11pt; break-inside: avoid; }
+  figure img { width: 100%; display: block; }
+  figure.narrow img { width: 72%; margin: 0 auto; }
+  figure.half img { width: 55%; margin: 0 auto; }
+  figure.w80 img { width: 80%; margin: 0 auto; }
+  figure.w65 img { width: 65%; margin: 0 auto; }
+  figcaption { color: var(--muted); font-size: 8.6pt; margin-top: 3pt; }
+  .two { display: grid; grid-template-columns: 1.25fr 1fr; gap: 12pt; }
+  .note { color: var(--muted); font-size: 8.8pt; }
+  .page-break { break-before: page; }
+  .toc { columns: 2; font-size: 9.5pt; margin: 0 0 6pt; padding-left: 16pt; }
+</style>
+</head>
+<body>
+
+<h1>Image Classification with Convolutional Neural Networks on CIFAR-10</h1>
+<div class="subtitle">From a CNN trained from scratch to a fine-tuned EfficientNetB0 deployed with TensorFlow Serving</div>
+<div class="meta">
+  <b>Author:</b> Martin Alani &nbsp;·&nbsp; <b>Course:</b> Ironhack Data Science &amp; Machine Learning, week 7 project &nbsp;·&nbsp; <b>Date:</b> November 2026<br>
+  <b>Code:</b> <a href="https://github.com/MartinAlani/project_deep_learning_week_7">github.com/MartinAlani/project_deep_learning_week_7</a> &nbsp;·&nbsp;
+  <b>Live app:</b> <a href="https://cifar10-classifier-2ajj.onrender.com">cifar10-classifier-2ajj.onrender.com</a>
+</div>
+
+<div class="kpis">
+  <div class="kpi"><div class="v">95.5%</div><div class="l">test accuracy, best model (EfficientNetB0 fine-tuned)</div></div>
+  <div class="kpi"><div class="v">85.1%</div><div class="l">test accuracy, custom CNN trained from scratch</div></div>
+  <div class="kpi"><div class="v">3.3×</div><div class="l">fewer test errors with transfer learning (449 vs 1,489)</div></div>
+  <div class="kpi"><div class="v">1.9 ms</div><div class="l">prediction time per image, served by TF Serving</div></div>
+</div>
+
+<div class="abstract">
+  <p><b>Summary.</b> I built an image classifier for the 10 classes of CIFAR-10. A VGG-style CNN trained from scratch reached
+  85.1% accuracy on the test set. I then compared three ImageNet models used as frozen feature extractors (MobileNetV2,
+  ResNet50V2 and EfficientNetB0), selected EfficientNetB0 on the validation set and fine-tuned it, reaching 95.5% test accuracy
+  and a macro F1-score of 0.955. The biggest gains came from the classes the custom CNN found hardest (cat +19 F1 points,
+  bird +18, dog +14). The best model is deployed as a Flask web app backed by TensorFlow Serving in a Docker container.</p>
+  <p style="margin:0"><b>Hypothesis.</b> A network pre-trained on ImageNet will clearly outperform a CNN trained from scratch on
+  45,000 small images, especially on animal classes, because ImageNet contains hundreds of animal categories.
+  <b>Result: supported</b> (Section 7).</p>
+</div>
+
+<ol class="toc">
+  <li>Dataset and preprocessing</li>
+  <li>Custom CNN architecture</li>
+  <li>Training process</li>
+  <li>Evaluation of the custom CNN</li>
+  <li>Transfer learning</li>
+  <li>Model comparison and best model</li>
+  <li>Insights and conclusions</li>
+  <li>Deployment</li>
+  <li>Reproducibility</li>
+</ol>
+
+<h2>1. Dataset and preprocessing</h2>
+<p>CIFAR-10 contains 60,000 colour images of 32×32 pixels in 10 classes (airplane, automobile, bird, cat, deer, dog, frog,
+horse, ship, truck). I chose it over the Animals-10 alternative because it is a standard benchmark, it is built into Keras
+(reproducible loading, no manual cleaning) and its small images train quickly on a free Colab GPU. Each image is a
+32×32×3 array of integers between 0 and 255. The training set is perfectly balanced, with 5,000 images per class, so accuracy
+is a reliable metric. The dataset comes clean, without missing values or format issues, so preprocessing focused on
+preparing the images for the networks rather than on data cleaning.</p>
+
+<figure>
+  <img src="figures/fig_samples.png" alt="One test image per class">
+  <figcaption>Figure 1. One test image per class. At 32×32 pixels some classes are hard to tell apart even for a person
+  (cat vs dog, automobile vs truck), which already suggested where the models would struggle.</figcaption>
+</figure>
+
+<h3>Train, validation and test split</h3>
+<table>
+  <thead><tr><th>Set</th><th class="n">Images</th><th>Use</th></tr></thead>
+  <tr><td>Train</td><td class="n">45,000</td><td>Fitting the weights</td></tr>
+  <tr><td>Validation</td><td class="n">5,000</td><td>Every training decision: early stopping, learning-rate schedule, choice of the best model</td></tr>
+  <tr><td>Test</td><td class="n">10,000</td><td>Final, unbiased evaluation, used only once per final model</td></tr>
+</table>
+<p>The validation set was taken from the original training set with a <b>stratified</b> split (exactly 500 images per class)
+and a <b>fixed random seed (42)</b>. Every notebook rebuilds the same split, so all models are compared on identical images.
+Keeping the test set out of every decision avoids data leakage and an over-optimistic final score.</p>
+
+<h3>Preprocessing steps</h3>
+<ul>
+  <li><b>Normalization:</b> pixels scaled from [0, 255] to [0, 1] with a <code>Rescaling(1/255)</code> layer. The layer lives
+  <i>inside</i> the model, so the deployed app can send raw images and the preprocessing can never be forgotten or done
+  differently in production. The transfer-learning models use the scaling each network was trained with, also inside the model.</li>
+  <li><b>Resizing (transfer learning only):</b> images are upscaled to 128×128 inside the model. ImageNet networks expect large
+  inputs; at 32×32 their pooling layers would shrink the image to almost nothing.</li>
+  <li><b>Data augmentation (training only):</b> random horizontal flip, translation up to 10% and zoom up to 10%. The model sees a
+  slightly different version of each image every epoch, which reduces overfitting. Vertical flips were excluded because
+  upside-down ships or horses do not occur in real photos.</li>
+  <li><b>Input pipeline:</b> <code>tf.data</code> with shuffling of the training set every epoch, batches of 64 and prefetching,
+  so the GPU never waits for data.</li>
+</ul>
+<figure>
+  <img src="figures/fig_augmentation.png" alt="Data augmentation examples">
+  <figcaption>Figure 2. Data augmentation applied to one training image. The transformations are random and recomputed every epoch.</figcaption>
+</figure>
+
+<h2>2. Custom CNN architecture</h2>
+<p>The custom network follows the VGG design: blocks of two 3×3 convolutions followed by max pooling, with the number of filters
+doubling as the image shrinks (32 → 64 → 128 filters while the feature maps go from 32×32 to 4×4). Two stacked 3×3
+convolutions see the same 5×5 area as one 5×5 filter with fewer parameters. The convolutional blocks extract features
+(edges, textures, object parts) and the fully connected layers combine them into a decision.</p>
+<figure>
+  <img src="figures/fig_cnn_architecture.png" alt="Custom CNN architecture">
+  <figcaption>Figure 3. Custom CNN: three convolutional blocks and two fully connected layers, 552,362 parameters.</figcaption>
+</figure>
+<ul>
+  <li><b>Convolution + Batch Normalization + ReLU:</b> filters learn visual patterns wherever they appear in the image; batch
+  normalization keeps activations on a stable scale, which speeds up and stabilizes training.</li>
+  <li><b>Max pooling (2×2):</b> halves the spatial size, reducing computation and making the network robust to small shifts.</li>
+  <li><b>Dropout increasing from 0.2 to 0.5:</b> randomly switches off neurons during training so the network cannot rely on
+  single units. Deeper layers have more parameters and receive more dropout.</li>
+  <li><b>Flatten → Dense(128) → Dense(10) with softmax:</b> the output is a probability for each of the 10 classes.</li>
+</ul>
+
+<h2>3. Training process</h2>
+<table>
+  <thead><tr><th>Setting</th><th>Custom CNN</th><th>Transfer learning (stage 1 / stage 2)</th></tr></thead>
+  <tr><td>Optimizer</td><td>Adam</td><td>Adam</td></tr>
+  <tr><td>Initial learning rate</td><td>0.001</td><td>0.001 / 0.00001 (100× smaller)</td></tr>
+  <tr><td>Loss</td><td colspan="2">Sparse categorical cross-entropy (integer labels)</td></tr>
+  <tr><td>Batch size</td><td colspan="2">64 (704 steps per epoch)</td></tr>
+  <tr><td>Maximum epochs</td><td>100</td><td>10 / 15</td></tr>
+  <tr><td>Early stopping (val. loss)</td><td>patience 10, restore best weights</td><td>patience 3 / patience 4, restore best weights</td></tr>
+  <tr><td>Learning-rate schedule</td><td>ReduceLROnPlateau: ×0.5 after 4 stalled epochs</td><td>none / ×0.5 after 2 stalled epochs</td></tr>
+  <tr><td>Precision</td><td>float32</td><td>mixed float16 (about 2× faster on the T4)</td></tr>
+  <tr><td>Hardware</td><td colspan="2">Google Colab, NVIDIA T4 GPU</td></tr>
+</table>
+<p><b>Why Adam:</b> it adapts the step size of every weight and includes momentum, so it converges faster than plain SGD and
+works well with its default learning rate. Well-tuned SGD can sometimes reach slightly higher accuracy, but needs far more
+experimentation. Early stopping and the learning-rate schedule both watch the <b>validation</b> loss.</p>
+
+<h3>Custom CNN training</h3>
+<p>Early stopping ended training at epoch 54; the best epoch was 44, whose weights were restored. Training took
+<b>14.0 minutes</b> and the learning rate was halved five times (0.001 → 0.00003125). Best validation accuracy:
+<b>86.48%</b> (validation loss 0.413).</p>
+<figure class="w80">
+  <img src="figures/custom_cnn_learning_curves.png" alt="Custom CNN learning curves">
+  <figcaption>Figure 4. Custom CNN learning curves. Train and validation improve together and stay close, so the model does not
+  overfit; validation is even slightly above train because training images are augmented and dropout is only active during
+  training. Validation is noisy in the first 20 epochs and smooths out as the learning rate decreases.</figcaption>
+</figure>
+<p>Both curves flatten around 85% from epoch 40: the network is not memorizing, it has reached the limit of its capacity.
+This plateau motivated the transfer-learning experiments.</p>
+
+<h2>4. Evaluation of the custom CNN</h2>
+<p>On the untouched test set the custom CNN reaches <b>85.11% accuracy</b> (loss 0.464), 1.4 points below validation. A small
+gap is expected because validation drove the early-stopping and learning-rate decisions; it shows the model generalizes well.</p>
+<table>
+  <thead><tr><th>Metric (test set, macro average)</th><th class="n">Value</th></tr></thead>
+  <tr><td>Accuracy</td><td class="n">85.11%</td></tr>
+  <tr><td>Precision</td><td class="n">85.31%</td></tr>
+  <tr><td>Recall</td><td class="n">85.11%</td></tr>
+  <tr><td>F1-score</td><td class="n">85.07%</td></tr>
+</table>
+<figure class="w65">
+  <img src="figures/custom_cnn_metrics_per_class.png" alt="Custom CNN per-class metrics">
+  <figcaption>Figure 5. Precision, recall and F1-score per class (custom CNN, test set).</figcaption>
+</figure>
+<figure class="w80">
+  <img src="figures/custom_cnn_confusion_matrix.png" alt="Custom CNN confusion matrix">
+  <figcaption>Figure 6. Confusion matrix of the custom CNN (left: counts, right: normalized by true class). Correct predictions are
+  on the diagonal.</figcaption>
+</figure>
+<h3>What the errors show</h3>
+<ul>
+  <li><b>Vehicles are much easier than animals:</b> average F1 of 0.92 for vehicles against 0.81 for animals. Vehicles have rigid,
+  distinctive shapes; animals change pose, are furry and blurry at 32×32, and several look alike. Best class: automobile
+  (F1 0.944); worst: cat (0.706).</li>
+  <li><b>Cat vs dog is the main weakness:</b> 129 dogs were predicted as cats and 114 cats as dogs (243 errors). The confusion is
+  symmetric, so the model genuinely cannot separate the two.</li>
+  <li><b>"Frog" works as a fallback class:</b> recall 0.944 but precision 0.768. Small animals on green or brown backgrounds end up
+  as frogs (87 cats, 78 deer and 65 birds).</li>
+  <li><b>The model also relies on the background:</b> ships (46) and birds (44) are predicted as airplanes, all of them often on a
+  blue sky or sea.</li>
+  <li><b>Label noise and ambiguity:</b> the most confident errors include a green frog labelled "cat" and pickups, vans and SUVs
+  that sit between "truck" and "automobile". No model can reach 100% on CIFAR-10.</li>
+  <li><b>Overconfidence:</b> several wrong predictions were made with almost 100% confidence; softmax probabilities are not
+  calibrated certainty.</li>
+</ul>
+
+<h2>5. Transfer learning</h2>
+<p>Transfer learning reuses a network trained on ImageNet (1.4 million images, 1,000 classes). Its early and middle layers learn
+generic features (edges, textures, shapes, object parts) that are useful for any image task. The ImageNet classifier is removed
+(<code>include_top=False</code>) and replaced by a new head: global average pooling, dropout 0.3 and a 10-class softmax layer.</p>
+<figure>
+  <img src="figures/fig_tl_architecture.png" alt="Transfer learning architecture">
+  <figcaption>Figure 7. Transfer-learning model. Resizing and the model-specific input scaling are part of the model.</figcaption>
+</figure>
+<h3>Choice of pre-trained models</h3>
+<table>
+  <thead><tr><th>Model</th><th class="n">Parameters (no top)</th><th class="n">ImageNet top-1</th><th>Reason to try it</th></tr></thead>
+  <tr><td>MobileNetV2</td><td class="n">2.3 M</td><td class="n">~72%</td><td>Lightweight and fast, designed for mobile devices</td></tr>
+  <tr><td>ResNet50V2</td><td class="n">23.6 M</td><td class="n">~76%</td><td>Classic deep network with residual connections</td></tr>
+  <tr><td>EfficientNetB0</td><td class="n">4.0 M</td><td class="n">~77%</td><td>Best accuracy per parameter (compound scaling of depth, width and resolution)</td></tr>
+  <tr><td><i>VGG16 (not used)</i></td><td class="n"><i>14.7 M (138 M with top)</i></td><td class="n"><i>~71%</i></td><td><i>Discarded: slowest to train on a free GPU, over 500 MB with its classifier, lower ImageNet accuracy</i></td></tr>
+</table>
+<p>ResNet50V2 was used instead of ResNet50 because its simple [-1, 1] input scaling fits cleanly inside the model.</p>
+
+<h3>Stage 1: feature extraction (frozen base)</h3>
+<p>The three candidates were trained under identical conditions with their pre-trained base frozen, so only the new head learned
+(12,810 trainable parameters for EfficientNetB0). The winner was chosen on <b>validation</b> accuracy.</p>
+<table>
+  <thead><tr><th>Model</th><th class="n">Val. accuracy</th><th class="n">Val. loss</th><th class="n">Epochs</th><th class="n">Training time</th></tr></thead>
+  <tr class="best"><td>EfficientNetB0</td><td class="n">88.62%</td><td class="n">0.335</td><td class="n">10</td><td class="n">6.3 min</td></tr>
+  <tr><td>MobileNetV2</td><td class="n">83.70%</td><td class="n">0.469</td><td class="n">7</td><td class="n">3.5 min</td></tr>
+  <tr><td>ResNet50V2</td><td class="n">82.82%</td><td class="n">0.508</td><td class="n">7</td><td class="n">4.5 min</td></tr>
+  <tr><td><i>Custom CNN (reference)</i></td><td class="n"><i>86.48%</i></td><td class="n"><i>0.413</i></td><td class="n"><i>54</i></td><td class="n"><i>14.0 min</i></td></tr>
+</table>
+<figure class="w80">
+  <img src="figures/tl_stage1_comparison.png" alt="Stage 1 comparison">
+  <figcaption>Figure 8. Stage 1 validation accuracy. EfficientNetB0 reaches 87% after its first epoch and is still improving after 10.</figcaption>
+</figure>
+<p><b>A surprising result:</b> frozen MobileNetV2 and ResNet50V2 stayed <i>below</i> the custom CNN. Their features were learned on
+sharp 224×224 photos, whereas our inputs are blurry 32×32 images upscaled to 128×128 (a domain gap). A frozen base cannot adapt,
+while the custom CNN was trained directly on 32×32 images. EfficientNetB0 won clearly, with six times fewer parameters than ResNet50V2.</p>
+
+<h3>Stage 2: fine-tuning EfficientNetB0</h3>
+<p>The whole EfficientNetB0 base was then unfrozen and trained with a learning rate 100 times smaller (0.00001), so the
+ImageNet features are adjusted rather than destroyed. Batch-normalization layers stayed frozen: their statistics come from
+millions of ImageNet images and would become unstable with small batches of a different dataset. Fine-tuning ran the full
+15 epochs (about 26 minutes; 32.1 minutes for both stages).</p>
+<figure class="w80">
+  <img src="figures/tl_efficientnet_b0_learning_curves.png" alt="EfficientNetB0 two-stage learning curves">
+  <figcaption>Figure 9. EfficientNetB0 across both stages. Right after unfreezing (dashed line) validation accuracy jumps from
+  about 88.5% to 93% in one epoch, then climbs smoothly to about 95.5%. At the end train and validation meet, a sign that
+  longer training would start to overfit.</figcaption>
+</figure>
+
+<h3>Test-set evaluation</h3>
+<p>The fine-tuned EfficientNetB0 reaches <b>95.51% test accuracy</b>, with macro precision 95.51%, macro recall 95.51% and macro
+F1-score 95.49%. Validation predicted the test score almost exactly. For reference, human accuracy on CIFAR-10 has been
+estimated at roughly 94%.</p>
+<div class="two">
+  <figure>
+    <img src="figures/tl_efficientnet_b0_confusion_matrix.png" alt="EfficientNetB0 confusion matrix">
+    <figcaption>Figure 10. EfficientNetB0 confusion matrix, normalized by true class (test set).</figcaption>
+  </figure>
+  <div>
+    <table>
+      <tr><th>Class</th><th class="n">Precision</th><th class="n">Recall</th><th class="n">F1</th></tr>
+      <tr><td>airplane</td><td class="n">0.963</td><td class="n">0.965</td><td class="n">0.964</td></tr>
+      <tr><td>automobile</td><td class="n">0.966</td><td class="n">0.979</td><td class="n">0.973</td></tr>
+      <tr><td>bird</td><td class="n">0.965</td><td class="n">0.964</td><td class="n">0.965</td></tr>
+      <tr><td>cat</td><td class="n">0.924</td><td class="n">0.870</td><td class="n">0.896</td></tr>
+      <tr><td>deer</td><td class="n">0.955</td><td class="n">0.956</td><td class="n">0.956</td></tr>
+      <tr><td>dog</td><td class="n">0.907</td><td class="n">0.926</td><td class="n">0.916</td></tr>
+      <tr><td>frog</td><td class="n">0.948</td><td class="n">0.992</td><td class="n">0.969</td></tr>
+      <tr><td>horse</td><td class="n">0.983</td><td class="n">0.949</td><td class="n">0.966</td></tr>
+      <tr><td>ship</td><td class="n">0.974</td><td class="n">0.983</td><td class="n">0.979</td></tr>
+      <tr><td>truck</td><td class="n">0.966</td><td class="n">0.967</td><td class="n">0.967</td></tr>
+    </table>
+    <p class="note">Cat is the only class below 0.9 F1. Cat→dog dropped from 11% to 7% of cats and dog→cat from 13% to 5% of
+    dogs. The frog fallback disappeared (frog precision 0.768 → 0.948) and ship→airplane fell from 5% to 1%.
+    Truck→automobile barely changed (4% → 3%) because that ambiguity is in the data.</p>
+  </div>
+</div>
+
+<h2>6. Model comparison and best model</h2>
+<table>
+  <thead><tr><th>Test set</th><th class="n">Custom CNN</th><th class="n">EfficientNetB0 fine-tuned</th></tr></thead>
+  <tr><td>Accuracy</td><td class="n">85.11%</td><td class="n"><b>95.51%</b></td></tr>
+  <tr><td>Macro F1-score</td><td class="n">85.07%</td><td class="n"><b>95.49%</b></td></tr>
+  <tr><td>Errors out of 10,000</td><td class="n">1,489</td><td class="n"><b>449</b></td></tr>
+  <tr><td>Parameters</td><td class="n"><b>0.55 M</b></td><td class="n">4.06 M</td></tr>
+  <tr><td>Model file (.keras, incl. optimizer state)</td><td class="n"><b>6.8 MB</b></td><td class="n">80.9 MB</td></tr>
+  <tr><td>Training time (T4 GPU)</td><td class="n"><b>14.0 min</b></td><td class="n">32.1 min</td></tr>
+  <tr><td>Prediction time per image</td><td class="n"><b>0.19 ms</b></td><td class="n">1.92 ms</td></tr>
+</table>
+<figure class="w65">
+  <img src="figures/fig_f1_comparison.png" alt="F1 per class, custom CNN vs EfficientNetB0">
+  <figcaption>Figure 11. Per-class F1-score on the test set. Every class improves, and the hardest classes improve the most.</figcaption>
+</figure>
+<p><b>Best model: EfficientNetB0 fine-tuned on CIFAR-10.</b></p>
+<ol>
+  <li><b>Accuracy:</b> 95.5% on the test set, 10.4 points above the custom CNN, with 3.3 times fewer errors.</li>
+  <li><b>Consistency:</b> every class is above 0.89 F1, while the custom CNN ranged from 0.71 to 0.94.</li>
+  <li><b>Efficiency:</b> the best accuracy per parameter among the candidates (6× smaller than ResNet50V2).</li>
+  <li><b>Deployability:</b> about 2 ms per image (around 500 images per second) is imperceptible to a user, and the model file is
+  easy to serve.</li>
+</ol>
+<p>The price is a 7× larger model that is 10× slower per image than the custom CNN. The custom CNN would only be the better choice
+on a very constrained device or at a scale where every millisecond of compute matters.</p>
+
+<h2>7. Insights and conclusions</h2>
+<p><b>The hypothesis is supported.</b> Transfer learning clearly beat the CNN trained from scratch (95.5% vs 85.1%), and the largest
+gains were on animals: cat +19.0, bird +17.6, dog +13.6 and deer +13.0 F1 points, against +2.8 for automobile.</p>
+<ul>
+  <li><b>Pre-trained features need adapting.</b> Frozen ImageNet features were not enough for blurry 32×32 images (two of three frozen
+  models lost to the custom CNN); fine-tuning with a tiny learning rate made the difference (+7 points for EfficientNetB0).</li>
+  <li><b>Regularization works.</b> Augmentation, dropout, batch normalization and early stopping kept validation at or above training
+  accuracy for the custom CNN: it reached its capacity without overfitting.</li>
+  <li><b>Error analysis explains the numbers.</b> The confusion matrix revealed the cat/dog weakness, the frog fallback and the
+  background bias, all of which transfer learning largely fixed.</li>
+  <li><b>The dataset sets a ceiling.</b> Mislabelled images and ambiguous classes (pickups) cap the achievable accuracy.</li>
+  <li><b>Validation is a good proxy when it is used properly.</b> Choosing every setting on validation and touching the test set once
+  gave test scores within 0.1 to 1.4 points of validation.</li>
+</ul>
+<p><b>Open questions and next steps.</b> Accuracy on real photos (phone pictures, internet images) was not measured systematically
+and is expected to be lower: framing, backgrounds and resolution differ from CIFAR-10, and objects outside the 10 classes are always
+forced into one of them. Natural next steps are a larger input size or EfficientNetB1-B3, longer fine-tuning with stronger
+augmentation (mixup, cutout), probability calibration, and an "unknown" option for low-confidence predictions.</p>
+
+<h2>8. Deployment</h2>
+<p>The best model is deployed as a web app. Users upload one or several images (up to 20) and receive the predicted class with the
+probability of all 10 classes, plus a warning when confidence is below 50%. A button classifies the 10 sample images of the
+repository's <code>test_images/</code> folder.</p>
+<figure>
+  <img src="figures/fig_deployment.png" alt="Deployment architecture">
+  <figcaption>Figure 12. Deployment architecture: Flask handles the web page and preprocessing; TensorFlow Serving runs the model.</figcaption>
+</figure>
+<div class="two">
+  <div>
+    <ul>
+      <li><b>Flask app:</b> fixes photo orientation, crops to a square, resizes to 32×32 and sends all images in one batch request.</li>
+      <li><b>TensorFlow Serving 2.21:</b> dedicated model server with a REST API (same TensorFlow version as training). Models live in
+      numbered version folders, so a new model can be deployed without changing the app.</li>
+      <li><b>Docker + Render:</b> both run in one container built from the official <code>tensorflow/serving</code> image and hosted on
+      Render's free plan, which builds it from the GitHub repository. The free instance sleeps after 15 minutes without traffic and
+      takes about a minute to wake up.</li>
+      <li><b>Inference model:</b> rebuilt in float32 without augmentation or optimizer state; test accuracy 95.48% (3 of 10,000 images
+      change because of float16 vs float32 rounding).</li>
+    </ul>
+    <h3>Lessons from deploying</h3>
+    <ul>
+      <li>A model that works in Python can fail in the serving system: the first SavedModel (<code>tf.saved_model.save</code>) loaded in
+      Python but TF Serving answered every request with <i>"Could not find variable"</i>. The fix was Keras' <code>model.export()</code>,
+      verified by loading the model the same way TF Serving does (a TF1-style session) before deploying.</li>
+      <li>Rebuilding the inference model without EfficientNet's extra input-scaling layer dropped accuracy to 80%; an automatic accuracy
+      check caught it before deployment.</li>
+    </ul>
+  </div>
+  <figure class="half" style="margin-top:0">
+    <img src="figures/fig_app.png" alt="Web app screenshot" style="width:100%">
+    <figcaption>Figure 13. The deployed app classifying the sample test images.</figcaption>
+  </figure>
+</div>
+
+<h2>9. Reproducibility</h2>
+<table>
+  <thead><tr><th>Notebook</th><th>Content</th></tr></thead>
+  <tr><td><code>01_data_preprocessing.ipynb</code></td><td>Loading, exploration, split, normalization, augmentation, <code>tf.data</code> pipeline</td></tr>
+  <tr><td><code>02_custom_cnn.ipynb</code></td><td>Custom CNN architecture, training with Adam and early stopping, learning curves</td></tr>
+  <tr><td><code>03_evaluation.ipynb</code></td><td>Test evaluation: accuracy, precision, recall, F1, confusion matrix, error analysis</td></tr>
+  <tr><td><code>04_transfer_learning.ipynb</code></td><td>Three pre-trained models, fine-tuning of the best one, comparison with the custom CNN</td></tr>
+  <tr><td><code>05_export_model.ipynb</code></td><td>Inference model, accuracy check, SavedModel export for TensorFlow Serving, sample images</td></tr>
+</table>
+<p>All notebooks run in Google Colab on a T4 GPU with TensorFlow 2.21 and the fixed seed 42; trained models are stored in Google Drive.
+The web app is in <code>app/</code> with its <code>Dockerfile</code>; dependencies are listed in <code>requirements.txt</code> and
+<code>app/requirements.txt</code>.</p>
+
+</body>
+</html>
