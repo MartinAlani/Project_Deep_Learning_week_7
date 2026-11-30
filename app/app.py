@@ -14,6 +14,7 @@ Run locally (without TF Serving):
 """
 import base64
 import glob
+import logging
 import os
 
 import numpy as np
@@ -29,6 +30,9 @@ LOW_CONFIDENCE = 0.5  # below this, the page warns that the model is unsure
 SAMPLES_DIR = os.environ.get(
     "SAMPLES_DIR", os.path.join(os.path.dirname(__file__), "..", "test_images")
 )
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+log = logging.getLogger("cifar10-app")
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024  # 50 MB per request
@@ -59,7 +63,14 @@ def classify(files):
         errors.append(f"Only the first {MAX_FILES} files were processed")
 
     if images:
-        probabilities = backend.predict(np.stack(images))
+        try:
+            probabilities = backend.predict(np.stack(images))
+        except Exception:  # model server down, timeout, unexpected response...
+            log.exception("Prediction failed for %d image(s) with backend %s", len(images), backend.name)
+            errors.append("The model server did not answer. If the app was asleep it may still be "
+                          "starting: please try again in a minute.")
+            return results, errors
+        log.info("Classified %d image(s)", len(images))
         for (filename, data), probs in zip(kept, probabilities):
             ranking = format_predictions(probs)
             results.append({

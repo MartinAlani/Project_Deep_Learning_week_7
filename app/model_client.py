@@ -41,7 +41,7 @@ class TFServingBackend:
 
     name = "TensorFlow Serving"
 
-    def __init__(self, base_url, model_name="cifar10", timeout=30):
+    def __init__(self, base_url, model_name="cifar10", timeout=120):
         self.model_url = f"{base_url.rstrip('/')}/v1/models/{model_name}"
         self.timeout = timeout
 

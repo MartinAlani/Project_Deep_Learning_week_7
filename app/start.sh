@@ -29,6 +29,19 @@ for _ in $(seq 1 300); do   # slow CPUs on free plans can take a while
   sleep 1
 done
 
-# 3. Flask app served by gunicorn on the public port (the host sets $PORT; 7860 by default).
+# 3. Warm-up: the first prediction is much slower (TF Serving initializes the graph), so do it
+#    now with a black image instead of making the first visitor wait.
+python3 - <<'PY' || echo "Warm-up request failed (continuing)"
+import json, time, urllib.request
+body = json.dumps({"signature_name": "serving_default",
+                   "instances": [[[[0.0] * 3] * 32] * 32]}).encode()
+req = urllib.request.Request("http://127.0.0.1:8501/v1/models/cifar10:predict", body,
+                             {"Content-Type": "application/json"})
+start = time.time()
+urllib.request.urlopen(req, timeout=300).read()
+print(f"Warm-up prediction done in {time.time() - start:.1f} s", flush=True)
+PY
+
+# 4. Flask app served by gunicorn on the public port (the host sets $PORT; 7860 by default).
 cd "$(dirname "$0")"
 exec gunicorn --bind "0.0.0.0:${PORT:-7860}" --workers 1 --threads 4 --timeout 120 app:app
