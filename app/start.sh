@@ -45,7 +45,7 @@ start = time.time()
 try:
     urllib.request.urlopen(req, timeout=300).read()
 except urllib.error.HTTPError as e:
-    print(f"Warm-up error {e.code}: {e.read().decode()[:1000]}", flush=True)
+    print(f"Warm-up error {e.code}: {' '.join(e.read().decode().split())[:2000]}", flush=True)
     raise
 print(f"Warm-up prediction done in {time.time() - start:.1f} s", flush=True)
 PY

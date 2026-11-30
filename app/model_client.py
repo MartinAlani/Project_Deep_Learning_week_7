@@ -59,7 +59,8 @@ class TFServingBackend:
         response = requests.post(f"{self.model_url}:predict", json=payload, timeout=self.timeout)
         if response.status_code != 200:
             # TF Serving explains the problem in the body, e.g. {"error": "..."}
-            raise RuntimeError(f"TF Serving returned {response.status_code}: {response.text[:1000]}")
+            detail = " ".join(response.text.split())[:2000]  # one line, so log search shows it all
+            raise RuntimeError(f"TF Serving returned {response.status_code}: {detail}")
         predictions = response.json()["predictions"]
         # With a single named output TF Serving returns one list per image;
         # handle the dict form too in case the signature ever gets more outputs.
